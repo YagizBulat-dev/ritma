@@ -1,0 +1,137 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Varsayılan: tüm belgeler kapalı; yalnızca aşağıda açıkça izin
+    // verilen yollar okunabilir/yazılabilir.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Activities ──────────────────────────────────────────────────
+    // Yol: activities/{activityId}
+    // Kullanıcı yalnızca kendi belgelerini (userId == auth.uid) okuyup
+    // yazabilir. Gömülü GPS rota noktaları bu belge içinde saklandığından
+    // otomatik olarak korunur.
+    //
+    // Gelecekte sosyal/friends paylaşımı eklenirse buraya conditions
+    // eklenebilir; şu anda public erişim VARSAYILAN OLARAK AÇIK DEĞİL.
+    match /activities/{activityId} {
+      allow read, delete: if request.auth != null
+                          && resource.data.userId == request.auth.uid;
+
+      allow create: if request.auth != null
+                    && request.resource.data.keys.hasAll(['userId', 'type', 'startedAt'])
+                    && request.resource.data.userId == request.auth.uid;
+
+      allow update: if request.auth != null
+                    && resource.data.userId == request.auth.uid
+                    // userId alanının değiştirilmesine izin verme.
+                    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId']));
+    }
+
+    // ── Users profile (ileriye dönük) ──────────────────────────────
+    // Şu anda kullanılmıyor; gelecekte profil/friends için açılır.
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /habits/{habitId} {
+      allow read, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create: if validHabit(request.resource.data)
+                    && validNewHabitName(request.resource.data.name);
+      allow update: if request.auth != null && resource.data.userId == request.auth.uid
+                    && validHabit(request.resource.data)
+                    // 60 karakterden uzun eski bir ad yalnızca değiştirilmeden
+                    // korunabilir; yeni veya değişen ad mutlaka sınıra uyar.
+                    && (validNewHabitName(request.resource.data.name)
+                        || request.resource.data.name == resource.data.name);
+    }
+
+    match /checkIns/{checkInId} {
+      allow read, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create: if validCheckIn(request.resource.data, checkInId)
+                    && exists(/databases/$(database)/documents/habits/$(request.resource.data.habitId))
+                    && get(/databases/$(database)/documents/habits/$(request.resource.data.habitId)).data.userId == request.auth.uid;
+      allow update: if validCheckIn(request.resource.data, checkInId)
+                    && resource.data.userId == request.auth.uid
+                    && request.resource.data.userId == resource.data.userId
+                    && request.resource.data.habitId == resource.data.habitId
+                    && request.resource.data.date == resource.data.date
+                    && exists(/databases/$(database)/documents/habits/$(request.resource.data.habitId))
+                    && get(/databases/$(database)/documents/habits/$(request.resource.data.habitId)).data.userId == request.auth.uid;
+    }
+
+    function validHabit(data) {
+      return request.auth != null
+             && data.keys().hasAll(['userId', 'name', 'description', 'frequency', 'weekdays', 'createdAt', 'archived'])
+             && data.keys().hasOnly(['userId', 'name', 'description', 'frequency', 'weekdays', 'createdAt', 'archived'])
+             && data.userId == request.auth.uid
+             && data.userId is string
+             && data.userId.trim().size() > 0
+              && data.name is string
+               && data.name.trim().size() > 0
+             && data.description is string
+              && data.frequency is string
+              && data.frequency in ['daily', 'weekdays', 'custom']
+              && data.weekdays is list
+              && data.weekdays.size() > 0
+               && data.weekdays.size() <= 7
+               // hasOnly sayı dışındaki elemanları da reddeder.
+               && data.weekdays.hasOnly([1, 2, 3, 4, 5, 6, 7])
+               // Özellikle custom programlarda aynı günün tekrarlanmasını reddet.
+               && data.weekdays.toSet().size() == data.weekdays.size()
+               && validHabitSchedule(data.frequency, data.weekdays)
+              && data.createdAt is timestamp
+              && data.archived is bool;
+    }
+
+    function validNewHabitName(name) {
+      return name is string
+             && name.trim().size() > 0
+             && name.trim().size() <= 60;
+    }
+
+    function validHabitSchedule(frequency, weekdays) {
+      return (frequency == 'daily'
+                  && weekdays.size() == 7
+                  && weekdays.hasAll([1, 2, 3, 4, 5, 6, 7]))
+             || (frequency == 'weekdays'
+                  && weekdays.size() == 5
+                  && weekdays.hasAll([1, 2, 3, 4, 5]))
+             || frequency == 'custom';
+    }
+
+    function validCheckIn(data, checkInId) {
+      return request.auth != null
+             && data.keys().hasAll(['habitId', 'userId', 'date', 'completedAt', 'note'])
+               && data.keys().hasOnly(['habitId', 'userId', 'date', 'completedAt', 'note'])
+               && data.habitId is string
+               && data.habitId.trim().size() > 0
+               && data.userId is string
+               && data.userId.trim().size() > 0
+              && data.userId == request.auth.uid
+              && data.date is timestamp
+              // Rules Timestamp.date() gerçekten Timestamp döndürür; yine de
+              // canonical UTC gün başlangıcını türü açık bileşen kontrolleriyle
+              // ifade ederek Timestamp/Integer belirsizliğini ortadan kaldır.
+              && data.date.hours() == 0
+              && data.date.minutes() == 0
+              && data.date.seconds() == 0
+              && data.date.nanos() == 0
+               && checkInId == data.userId + '_' + data.habitId + '_' + dayKey(data.date)
+                && (data.completedAt == null || data.completedAt is timestamp)
+                && data.note is string
+                && data.note == data.note.trim()
+                && data.note.size() <= 280
+                // Tamamlanmamış ve boş notlu anlamsız belgeleri reddet.
+                && (data.completedAt is timestamp || data.note.size() > 0);
+    }
+
+    function dayKey(date) {
+      return string(date.year()) + '-'
+             + (date.month() < 10 ? '0' : '') + string(date.month()) + '-'
+             + (date.day() < 10 ? '0' : '') + string(date.day());
+    }
+  }
+}

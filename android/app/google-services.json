@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "659510100665",
+    "project_id": "ritma-1d973",
+    "storage_bucket": "ritma-1d973.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:659510100665:android:336e5325d974099242d168",
+        "android_client_info": {
+          "package_name": "com.example.ritma"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDtK2dcG1zaklcd9gnBKePvgf8SUAtwlfM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
