@@ -1,6 +1,6 @@
 # Ritma
 
-Ritma, alışkanlıkları sakin ve baskısız bir ritimle takip etmeye odaklanan Flutter uygulamasıdır. Kodun çalışan ana akışı; Firebase Authentication ile giriş yapıp günlük/hafta içi/özel gün seçimli alışkanlıklar oluşturmayı, bugün için tek dokunuşla check-in yapmayı, güne isteğe bağlı not bırakmayı ve 30 günlük tutarlılık skoru ile ısı haritasını görmeyi sağlar. Projede ayrıca GPS ile koşu/yürüyüş/bisiklet kaydı, harita ve metrik özetleri içeren bir aktivite modülü de bulunur (bkz. Bilinen Durumlar).
+Ritma, alışkanlıkları sakin ve baskısız bir ritimle takip etmeye odaklanan Flutter uygulamasıdır. Kodun çalışan ana akışı; Firebase Authentication ile giriş yapıp günlük/hafta içi/özel gün seçimli alışkanlıklar oluşturmayı, bugün için tek dokunuşla check-in yapmayı, güne isteğe bağlı not bırakmayı ve 30 günlük tutarlılık skoru ile ısı haritasını görmeyi sağlar. Projede ayrıca GPS ile koşu/yürüyüş/bisiklet kaydı, harita ve metrik özetleri içeren bir aktivite modülü de bulunur.
 
 ## Özellikler
 
@@ -10,7 +10,7 @@ Ritma, alışkanlıkları sakin ve baskısız bir ritimle takip etmeye odaklanan
 - **İstatistikler:** 30 günlük tutarlılık skoru (`consistency_score_calculator`), ısı haritası ve alışkanlık bazlı istatistikler.
 - **Onboarding:** İlk girişten sonra tek seferlik tanıtım ekranı ("Başla").
 - **Profil:** Kullanıcı bilgileri ve çıkış.
-- **Aktivite/metrik modülü (kodda mevcut, menüye bağlı değil):** `geolocator` ile konum takibi (`location_tracking_service`), `flutter_map` haritası (`activity_map_view`), koşu/yürüş/bisiklet kaydı (`RecordingScreen`), aktivite listesi/detayı, mesafe/süre/tempo/kalori hesaplamaları (`metrics/*_calculator.dart`).
+- **Aktivite/metrik modülü:** `geolocator` ile konum takibi (`location_tracking_service`), `flutter_map` haritası (`activity_map_view`), koşu/yürüş/bisiklet kaydı (`RecordingScreen`), aktivite listesi/detayı, mesafe/süre/tempo/kalori hesaplamaları (`metrics/*_calculator.dart`). Aktivite sekmesinden ve ana sayfa düğmelerinden erişilir.
 
 ## Ekranlar
 
@@ -21,12 +21,12 @@ Ritma, alışkanlıkları sakin ve baskısız bir ritimle takip etmeye odaklanan
 | Bugün | `lib/features/habits/presentation/screens/today_screen.dart` | Sekme 1 |
 | Alışkanlıklar | `lib/features/habits/presentation/screens/habits_screen.dart` | Sekme 2 |
 | Alışkanlık detayı / formu | `lib/features/habits/presentation/screens/habit_detail_screen.dart`, `habit_form_screen.dart` | Navigasyonla |
-| İstatistikler | `lib/features/habits/presentation/screens/statistics_screen.dart` | Sekme 3 |
-| Profil | `lib/profile/presentation/screens/profile_screen.dart` | Sekme 4 |
-| Aktivite ana sayfası | `lib/home/presentation/screens/home_screen.dart` | **Kodda var, sekmeye bağlı değil** |
-| Kayıt ekranı | `lib/activity/presentation/screens/recording_screen.dart` | Kodda var |
-| Aktivite listesi / detayı | `lib/activity/presentation/screens/activity_list_screen.dart`, `activity_detail_screen.dart` | Kodda var |
-| Metrikler | `lib/metrics/presentation/screens/metrics_screen.dart` | Kodda var |
+| İstatistikler | `lib/features/habits/presentation/screens/statistics_screen.dart` | Sekme 4 |
+| Profil | `lib/profile/presentation/screens/profile_screen.dart` | Sekme 5 |
+| Aktivite ana sayfası | `lib/home/presentation/screens/home_screen.dart` | Sekme 3 (Aktivite) |
+| Kayıt ekranı | `lib/activity/presentation/screens/recording_screen.dart` | Hızlı başlatma ile |
+| Aktivite listesi / detayı | `lib/activity/presentation/screens/activity_list_screen.dart`, `activity_detail_screen.dart` | AppBar düğmesi / listeden |
+| Metrikler | `lib/metrics/presentation/screens/metrics_screen.dart` | AppBar düğmesi |
 
 ## Mimari
 
@@ -47,7 +47,7 @@ lib/
 
 - **Durum yönetimi:** `flutter_bloc` (`AuthCubit`, `HabitsCubit`, `ActivityCubit`, `RecordingCubit`).
 - **Veri katmanı:** Firestore (`FirebaseHabitRepository`) ve Firestore dışı hızlı geliştirme için bellek-içi `DevHabitRepository`. Aktivite kayıtları yerel depoda tutulur.
-- **Yönlendirme:** `MaterialApp` + `RootScreen`; oturum durumuna göre `AuthScreen` / `OnboardingScreen` / `MainShell` (IndexedStack + NavigationBar: Bugün, Alışkanlıklar, İstatistikler, Profil).
+- **Yönlendirme:** `MaterialApp` + `RootScreen`; oturum durumuna göre `AuthScreen` / `OnboardingScreen` / `MainShell` (IndexedStack + NavigationBar: Bugün, Alışkanlıklar, Aktivite, İstatistikler, Profil).
 - **Firebase:** Firebase Auth + Cloud Firestore; kurallar `firestore.rules`, dağıtım eşlemesi `firebase.json`.
 
 ### Önemli bağımlılıklar
@@ -104,7 +104,8 @@ Kurallar `firestore.rules`, dağıtım eşlemesi ise `firebase.json` içindedir.
 
 ## Bilinen Durumlar / Notlar
 
-- **Aktivite modülü erişilemez durumda:** `HomeScreen`, `RecordingScreen`, `ActivityListScreen`, `ActivityDetailScreen` ve `MetricsScreen` kodda ve testlerde mevcut; ancak `MainShell` yalnızca Bugün, Alışkanlıklar, İstatistikler ve Profil sekmelerini içerir. `HomeScreen`'e herhangi bir navigasyon bağlantısı yoktur.
+- **Aktivite modülü:** `MainShell`'de Bugün, Alışkanlıklar, **Aktivite**, İstatistikler ve Profil sekmeleri bulunur. `Aktivite` sekmesi `HomeScreen`'i açar; `HomeScreen` AppBar'ındaki düğmelerle `MetricsScreen` (Metrikler) ve `ActivityListScreen` (Tüm Aktiviteler) ekranlarına, hızlı başlatma ve kayıt listesiyle `RecordingScreen`/`ActivityDetailScreen` ekranlarına ulaşılır.
+- **Hero etiketleri:** `TodayScreen` ve `HabitsScreen`'deki `FloatingActionButton`'lar `IndexedStack` içinde aynı anda yaşadığından farklı `heroTag` değerleri kullanır; böylece sayfa geçişlerinde Hero çakışması oluşmaz.
 - **Konum izni:** `AndroidManifest.xml` içinde `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` ve `INTERNET` izinleri tanımlıdır (aktivite modülü için).
 - **Dev giriş:** Yalnızca debug amaçlıdır, veriler kalıcı değildir.
 

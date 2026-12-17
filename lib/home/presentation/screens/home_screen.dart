@@ -8,6 +8,7 @@ import '../../../activity/data/models/activity_type.dart';
 import '../../../activity/presentation/activity_formatters.dart';
 import '../../../activity/presentation/activity_type_icons.dart';
 import '../../../activity/presentation/screens/activity_detail_screen.dart';
+import '../../../activity/presentation/screens/activity_list_screen.dart';
 import '../../../activity/presentation/screens/recording_screen.dart';
 import '../../../activity/presentation/widgets/activity_list_tile.dart';
 import '../../../core/theme/app_colors.dart';
@@ -17,6 +18,7 @@ import '../../../metrics/calculators/home_summary_calculator.dart';
 import '../../../metrics/models/activity_summary.dart';
 import '../../../metrics/models/home_summary.dart';
 import '../../../metrics/models/rhythm_goal.dart';
+import '../../../metrics/presentation/screens/metrics_screen.dart';
 
 /// Ana Sayfa: bugünkü aktivite durumu, ritim skoru, haftalık/aylık özet,
 /// toplam mesafe/süre, son aktiviteler ve hızlı başlatma eylemi.
@@ -37,7 +39,21 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ana Sayfa')),
+      appBar: AppBar(
+        title: const Text('Ana Sayfa'),
+        actions: [
+          IconButton(
+            tooltip: 'Metrikler',
+            icon: const Icon(Icons.show_chart),
+            onPressed: () => _openMetrics(context),
+          ),
+          IconButton(
+            tooltip: 'Tüm Aktiviteler',
+            icon: const Icon(Icons.list_alt_outlined),
+            onPressed: () => _openActivityList(context),
+          ),
+        ],
+      ),
       body: BlocBuilder<ActivityCubit, ActivityState>(
         builder: (context, state) {
           if (state is ActivityLoading) {
@@ -89,6 +105,18 @@ class HomeScreen extends StatelessWidget {
       MaterialPageRoute<void>(
         builder: (_) => ActivityDetailScreen(record: record),
       ),
+    );
+  }
+
+  void _openMetrics(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const MetricsScreen()),
+    );
+  }
+
+  void _openActivityList(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ActivityListScreen()),
     );
   }
 }

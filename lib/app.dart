@@ -15,6 +15,7 @@ import 'features/habits/presentation/screens/habits_screen.dart';
 import 'features/habits/presentation/screens/statistics_screen.dart';
 import 'features/habits/presentation/screens/today_screen.dart';
 import 'features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'home/presentation/screens/home_screen.dart';
 import 'profile/presentation/screens/profile_screen.dart';
 
 class RitmaApp extends StatelessWidget {
@@ -105,6 +106,7 @@ class _MainShellState extends State<MainShell> {
       children: const [
         TodayScreen(),
         HabitsScreen(),
+        HomeScreen(),
         StatisticsScreen(),
         ProfileScreen(),
       ],
@@ -122,6 +124,11 @@ class _MainShellState extends State<MainShell> {
           icon: Icon(Icons.checklist_outlined),
           selectedIcon: Icon(Icons.checklist),
           label: 'Alışkanlıklar',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.directions_run_outlined),
+          selectedIcon: Icon(Icons.directions_run),
+          label: 'Aktivite',
         ),
         NavigationDestination(
           icon: Icon(Icons.bar_chart_outlined),

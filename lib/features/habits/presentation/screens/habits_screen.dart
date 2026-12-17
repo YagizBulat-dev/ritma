@@ -59,6 +59,7 @@ class HabitsScreen extends StatelessWidget {
       },
     ),
     floatingActionButton: FloatingActionButton(
+      heroTag: 'habits_add_habit',
       onPressed: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const HabitFormScreen()),

@@ -148,6 +148,7 @@ class TodayScreen extends StatelessWidget {
         },
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'today_add_habit',
         onPressed: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const HabitFormScreen()),
